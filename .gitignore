@@ -1,0 +1,35 @@
+
+# Unity
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+
+# Visual Studio
+.vs/
+.idea/
+*.csproj
+*.sln
+*.slnx
+*.user
+*.suo
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Gizli bilgiler
+.env
+.env.*
+!.env.example
+
+# Sistem dosyalari
+.DS_Store
+Thumbs.db
