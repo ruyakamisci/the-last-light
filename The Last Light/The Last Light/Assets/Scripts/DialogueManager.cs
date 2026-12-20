@@ -35,6 +35,7 @@ public class DialogueManager : MonoBehaviour
             return;
 
         if (!dialoguePanel.activeSelf &&
+            playerController.enabled &&
             Keyboard.current.tKey.wasPressedThisFrame)
         {
             OpenDialogue("Seni dinliyorum, yolcu.");

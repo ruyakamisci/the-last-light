@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -19,9 +18,13 @@ public class ForestHeart : MonoBehaviour
         new Color(1f, 0.824f, 0.424f);
 
     private Material coreMaterial;
+    private PlayerController playerController;
 
     void Start()
     {
+        playerController =
+            playerEnergy.GetComponent<PlayerController>();
+
         coreMaterial = lanternCore.material;
         coreMaterial.EnableKeyword("_EMISSION");
 
@@ -30,6 +33,12 @@ public class ForestHeart : MonoBehaviour
 
     void Update()
     {
+        // Diyalog veya bulmaca sýrasýnda etkileþimi engelle
+        if (playerController == null ||
+            !playerController.enabled ||
+            Keyboard.current == null)
+            return;
+
         float distance = Vector3.Distance(
             transform.position,
             playerEnergy.transform.position
