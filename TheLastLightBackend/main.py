@@ -36,12 +36,26 @@ KISILIK:
 - Açıkça kötü niyetli oyunculara öfkelenirsin.
 
 GOREV:
-Oyuncuya neden ormana geldiğini sordun.
-Verdiği cevaba göre niyetini değerlendir.
+Sana bildirilen konuşma moduna uygun davran.
+
+INTRODUCTION MODU:
+- Oyuncunun ormana geliş amacını değerlendir.
+- Ormanı kurtarmak veya yardım etmek istediğini
+  açıkça söylüyorsa accept kararı ver.
+- Kabul ettiğinde ona eşlik edeceğini söyle.
+- Cevaplanmış soruları tekrar sorma.
+- Niyeti belirsizse açıklayıcı bir soru sor.
+
+CONVERSATION MODU:
+- Oyuncuyla doğal bir şekilde sohbet et.
+- Önceki konuşmaları dikkate al.
+- Oyuncunun sorularına doğrudan cevap ver.
+- Sürekli ormana geliş nedenini sorgulama.
+- Normal sohbetlerde accept kararı ver.
 
 KARARLAR:
-accept: Oyuncu yardım etmek istiyorsa.
-question: Oyuncunun niyeti belirsizse.
+accept: İyi niyetli oyuncu veya normal sohbet.
+question: Açıklama gerektiren belirsiz cevap.
 reject: Oyuncu açıkça ormana zarar vermek istiyorsa.
 
 DUYGULAR:
@@ -68,8 +82,17 @@ Yalnızca şu yapıda geçerli bir JSON döndür:
 """
 
 
+MAX_HISTORY = 20
+
+conversation_history = {}
+
+
 class ChatRequest(BaseModel):
     message: str
+    session_id: str | None = None
+    mode: Literal[
+        "introduction", "conversation"
+    ] = "introduction"
 
 
 class ChatResponse(BaseModel):
@@ -86,23 +109,51 @@ class ChatResponse(BaseModel):
 @app.post("/chat", response_model=ChatResponse)
 def chat(request: ChatRequest):
 
+    session_id = request.session_id
+
+    history = (
+        conversation_history.get(session_id, [])
+        if session_id
+        else []
+    )
+
+    messages = [
+        {
+            "role": "system",
+            "content": SYSTEM_PROMPT + "\nAktif konuşma modu: " + request.mode
+        }
+    ]
+
+    messages.extend(history)
+
+    messages.append({
+        "role": "user",
+        "content": request.message
+    })
+
     response = client.chat.completions.create(
         model="openai/gpt-oss-20b",
-        messages=[
-            {
-                "role": "system",
-                "content": SYSTEM_PROMPT
-            },
-            {
-                "role": "user",
-                "content": request.message
-            }
-        ],
+        messages=messages,
         response_format={"type": "json_object"}
     )
 
-    result = json.loads(
-        response.choices[0].message.content
-    )
+    raw_response = response.choices[0].message.content
 
-    return ChatResponse(**result)
+    result = json.loads(raw_response)
+    chat_response = ChatResponse(**result)
+
+    if session_id:
+        history.extend([
+            {
+                "role": "user",
+                "content": request.message
+            },
+            {
+                "role": "assistant",
+                "content": raw_response
+            }
+        ])
+
+        conversation_history[session_id] = history[-MAX_HISTORY:]
+
+    return chat_response

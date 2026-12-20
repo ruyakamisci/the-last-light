@@ -1,6 +1,6 @@
-
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.InputSystem;
 using TMPro;
 
 public class DialogueManager : MonoBehaviour
@@ -26,6 +26,28 @@ public class DialogueManager : MonoBehaviour
         );
     }
 
+    void Update()
+    {
+        if (!introductionCompleted || isRejected || isWaiting)
+            return;
+
+        if (Keyboard.current == null)
+            return;
+
+        if (!dialoguePanel.activeSelf &&
+            Keyboard.current.tKey.wasPressedThisFrame)
+        {
+            OpenDialogue("Seni dinliyorum, yolcu.");
+        }
+
+        if (dialoguePanel.activeSelf &&
+            playerInput.interactable &&
+            Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            CloseDialogue();
+        }
+    }
+
     public void OpenDialogue(string message)
     {
         dialoguePanel.SetActive(true);
@@ -47,7 +69,9 @@ public class DialogueManager : MonoBehaviour
 
     public void SendMessage()
     {
-        if (isWaiting || introductionCompleted || isRejected)
+        if (isWaiting || isRejected ||
+            !dialoguePanel.activeSelf ||
+            !playerInput.interactable)
             return;
 
         string answer = playerInput.text.Trim();
@@ -60,8 +84,14 @@ public class DialogueManager : MonoBehaviour
 
         npcMessageText.text = "Ormanýn ruhu düþünüyor...";
 
+        string mode = introductionCompleted
+            ? "conversation"
+            : "introduction";
+
         StartCoroutine(
-            llmClient.SendChat(answer, OnLLMResponse)
+            llmClient.SendChat(
+                answer, OnLLMResponse, mode
+            )
         );
     }
 
@@ -82,39 +112,29 @@ public class DialogueManager : MonoBehaviour
         npcMessageText.text = response.message;
         playerInput.text = "";
 
+        forestSpirit.SetEmotion(response.emotion);
+
         Debug.Log("Duygu: " + response.emotion);
         Debug.Log("Karar: " + response.decision);
 
-        forestSpirit.SetEmotion(response.emotion);
-
-        switch (response.decision)
+        if (response.decision == "reject")
         {
-            case "accept":
+            isRejected = true;
+            playerInput.interactable = false;
 
+            Invoke(nameof(RestartGame), 5f);
+            return;
+        }
+
+        if (!introductionCompleted)
+        {
+            if (response.decision == "accept")
+            {
                 introductionCompleted = true;
                 playerInput.interactable = false;
 
                 Invoke(nameof(CloseDialogue), 10f);
-                break;
-
-            case "question":
-
-                playerInput.interactable = true;
-                break;
-
-            case "reject":
-
-                isRejected = true;
-                playerInput.interactable = false;
-
-                Invoke(nameof(RestartGame), 5f);
-                break;
-
-            default:
-
-                npcMessageText.text =
-                    "Seni anlayamadým. Tekrar anlat.";
-                break;
+            }
         }
     }
 

@@ -8,11 +8,14 @@ using System;
 public class LLMClient : MonoBehaviour
 {
     public string apiUrl = "http://127.0.0.1:8000/chat";
+    private string sessionId = Guid.NewGuid().ToString();
 
     [Serializable]
     public class ChatRequest
     {
         public string message;
+        public string session_id;
+        public string mode;
     }
 
     [Serializable]
@@ -24,10 +27,14 @@ public class LLMClient : MonoBehaviour
     }
 
     public IEnumerator SendChat(
-        string message, Action<ChatResponse> onResponse)
+        string message,
+        Action<ChatResponse> onResponse,
+        string mode = "introduction")
     {
         ChatRequest data = new ChatRequest();
         data.message = message;
+        data.session_id = sessionId;
+        data.mode = mode;
 
         string json = JsonUtility.ToJson(data);
 
