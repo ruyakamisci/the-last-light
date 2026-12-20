@@ -6,6 +6,25 @@ public class LightOrb : MonoBehaviour
 
     public PuzzleBase lightPuzzle;
 
+    [TextArea(2, 5)]
+    public string puzzleIntro;
+
+    public int requiredPreviousEssence = 0;
+
+    private DialogueManager dialogueManager;
+    private ForestHeart forestHeart;
+
+    private bool introShown = false;
+
+    void Start()
+    {
+        dialogueManager =
+            FindFirstObjectByType<DialogueManager>();
+
+        forestHeart =
+            FindFirstObjectByType<ForestHeart>();
+    }
+
     void OnTriggerEnter(Collider other)
     {
         if (!other.CompareTag("Player"))
@@ -23,7 +42,28 @@ public class LightOrb : MonoBehaviour
             lightPuzzle == null)
             return;
 
-        // Oyuncunun hareketini durdur
+        int totalEssence = playerEnergy.energy;
+
+        if (forestHeart != null)
+        {
+            totalEssence += forestHeart.depositedEssence;
+        }
+
+        // Önceki ýþýk özlerinin toplanma þartý
+        if (totalEssence < requiredPreviousEssence)
+        {
+            if (dialogueManager != null)
+            {
+                dialogueManager.ShowNarration(
+                    "Henüz bu sýnava hazýr deðilsin. " +
+                    "Önce diðer ýþýk özlerini bulmalýsýn.",
+                    () => RestorePlayer(playerController)
+                );
+            }
+
+            return;
+        }
+
         playerController.enabled = false;
 
         Rigidbody rb = other.GetComponent<Rigidbody>();
@@ -34,7 +74,28 @@ public class LightOrb : MonoBehaviour
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
 
-        // Bulmacayý baþlat
+        // Ýlk karþýlaþmada ruh sýnavý açýklar
+        if (!introShown &&
+            dialogueManager != null &&
+            !string.IsNullOrWhiteSpace(puzzleIntro))
+        {
+            introShown = true;
+
+            dialogueManager.ShowNarration(
+                puzzleIntro,
+                () => StartPuzzle(playerEnergy, playerController)
+            );
+        }
+        else
+        {
+            StartPuzzle(playerEnergy, playerController);
+        }
+    }
+
+    void StartPuzzle(
+        PlayerEnergy playerEnergy,
+        PlayerController playerController)
+    {
         lightPuzzle.OpenPuzzle(success =>
         {
             if (success)
@@ -44,11 +105,15 @@ public class LightOrb : MonoBehaviour
                 Destroy(gameObject);
             }
 
-            // Oyuncu kontrolünü geri ver
-            playerController.enabled = true;
-
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
+            RestorePlayer(playerController);
         });
+    }
+
+    void RestorePlayer(PlayerController playerController)
+    {
+        playerController.enabled = true;
+
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
     }
 }

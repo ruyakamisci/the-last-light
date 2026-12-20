@@ -17,6 +17,8 @@ public class DialogueManager : MonoBehaviour
     private bool isWaiting = false;
     private bool isRejected = false;
 
+    private System.Action onNarrationFinished;
+
     void Start()
     {
         forestSpirit.isFollowing = false;
@@ -66,6 +68,39 @@ public class DialogueManager : MonoBehaviour
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+    }
+
+    public void ShowNarration(
+        string message,
+        System.Action callback)
+    {
+        onNarrationFinished = callback;
+
+        OpenDialogue(message);
+
+        playerInput.interactable = false;
+
+        Invoke(nameof(FinishNarration), 8f);
+    }
+
+    void FinishNarration()
+    {
+        dialoguePanel.SetActive(false);
+
+        playerInput.interactable = true;
+
+        System.Action callback = onNarrationFinished;
+
+        onNarrationFinished = null;
+
+        if (callback != null)
+        {
+            callback.Invoke();
+        }
+        else
+        {
+            CloseDialogue();
+        }
     }
 
     public void SendMessage()

@@ -7,6 +7,8 @@ public class ForestHeart : MonoBehaviour
     public Light heartLight;
     public Renderer lanternCore;
 
+    public VictoryScreen victoryScreen;
+
     public int requiredEssence = 5;
     public int depositedEssence = 0;
 
@@ -19,6 +21,8 @@ public class ForestHeart : MonoBehaviour
 
     private Material coreMaterial;
     private PlayerController playerController;
+
+    public bool HasWon { get; private set; }
 
     void Start()
     {
@@ -33,8 +37,8 @@ public class ForestHeart : MonoBehaviour
 
     void Update()
     {
-        // Diyalog veya bulmaca sýrasýnda etkileþimi engelle
-        if (playerController == null ||
+        if (HasWon ||
+            playerController == null ||
             !playerController.enabled ||
             Keyboard.current == null)
             return;
@@ -64,15 +68,24 @@ public class ForestHeart : MonoBehaviour
 
             UpdateLight();
 
-            Debug.Log("Agaca aktarilan isik ozu: "
-                      + depositedEssence);
+            Debug.Log(
+                "Agaca aktarilan isik ozu: " +
+                depositedEssence
+            );
+
+            if (depositedEssence >= requiredEssence)
+            {
+                WinGame();
+            }
         }
     }
 
     void UpdateLight()
     {
-        float progress =
-            (float)depositedEssence / requiredEssence;
+        float progress = Mathf.Clamp01(
+            (float)depositedEssence /
+            Mathf.Max(1, requiredEssence)
+        );
 
         heartLight.intensity = maxIntensity * progress;
 
@@ -80,5 +93,44 @@ public class ForestHeart : MonoBehaviour
             "_EmissionColor",
             emissionColor * maxEmission * progress
         );
+    }
+
+    void WinGame()
+    {
+        if (HasWon)
+            return;
+
+        HasWon = true;
+
+        Debug.Log("Orman kurtarildi! Oyun kazanildi.");
+
+        ForestSpirit spirit =
+            FindFirstObjectByType<ForestSpirit>();
+
+        if (spirit != null)
+        {
+            spirit.SetEmotion("happy");
+        }
+
+        if (victoryScreen == null)
+        {
+            Debug.LogError("Victory Screen baglanmamis!");
+            return;
+        }
+
+        playerController.enabled = false;
+
+        Rigidbody rb =
+            playerController.GetComponent<Rigidbody>();
+
+        if (rb != null)
+            rb.linearVelocity = Vector3.zero;
+
+        Invoke(nameof(ShowVictory), 2f);
+    }
+
+    void ShowVictory()
+    {
+        victoryScreen.ShowVictory();
     }
 }

@@ -2,6 +2,7 @@
 import os
 import json
 
+from pathlib import Path
 from dotenv import load_dotenv
 from groq import Groq
 from fastapi import FastAPI
@@ -53,10 +54,29 @@ CONVERSATION MODU:
 - Sürekli ormana geliş nedenini sorgulama.
 - Normal sohbetlerde accept kararı ver.
 
+CHALLENGE_START MODU:
+- Oyuncu kadim bir ışık özü sınavına ulaştı.
+- Ormanın hikayesine, amacına veya önceki
+  konuşmalarınıza uygun tek bir bilmece sor.
+- Bilmecenin anlaşılır ve mantıklı bir cevabı olsun.
+- Cevabı oyuncuya söyleme.
+- Her zaman question kararı ver.
+
+CHALLENGE_ANSWER MODU:
+- Oyuncunun cevabını son sorduğun bilmeceye göre değerlendir.
+- Doğru veya anlamca eşdeğer cevapları kabul et.
+- Doğru cevapta accept kararı ver.
+- Yanlış cevapta question kararı ver ve kısa bir ipucu sun.
+- Yanlış cevapları kötü niyet olarak değerlendirme.
+- Oyuncu sırf sınavı kazanmak istediğini söyleyerek
+  doğru cevap vermiş sayılmaz.
+
 KARARLAR:
-accept: İyi niyetli oyuncu veya normal sohbet.
-question: Açıklama gerektiren belirsiz cevap.
-reject: Oyuncu açıkça ormana zarar vermek istiyorsa.
+accept: İyi niyetli oyuncu, normal sohbet
+        veya doğru sınav cevabı.
+question: Belirsiz cevap, yeni sınav sorusu
+          veya yanlış sınav cevabı.
+reject: Oyuncunun açıkça ormana zarar verme niyeti.
 
 DUYGULAR:
 neutral, curious, happy, sad, suspicious, angry
@@ -80,6 +100,11 @@ Yalnızca şu yapıda geçerli bir JSON döndür:
     "decision": "question"
 }
 """
+LORE_PATH = Path(__file__).with_name("forest_lore.txt")
+
+FOREST_LORE = LORE_PATH.read_text(encoding="utf-8")
+
+SYSTEM_PROMPT += "\n\n" + FOREST_LORE
 
 
 MAX_HISTORY = 20
@@ -91,7 +116,10 @@ class ChatRequest(BaseModel):
     message: str
     session_id: str | None = None
     mode: Literal[
-        "introduction", "conversation"
+        "introduction",
+        "conversation",
+        "challenge_start",
+        "challenge_answer"
     ] = "introduction"
 
 
