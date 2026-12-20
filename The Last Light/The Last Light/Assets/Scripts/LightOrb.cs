@@ -15,6 +15,8 @@ public class LightOrb : MonoBehaviour
     private ForestHeart forestHeart;
 
     private bool introShown = false;
+    private bool collected = false;
+    private bool recoveryMode = false;
 
     void Start()
     {
@@ -27,7 +29,7 @@ public class LightOrb : MonoBehaviour
 
     void OnTriggerEnter(Collider other)
     {
-        if (!other.CompareTag("Player"))
+        if (!other.CompareTag("Player") || collected)
             return;
 
         PlayerEnergy playerEnergy =
@@ -38,8 +40,17 @@ public class LightOrb : MonoBehaviour
 
         if (playerEnergy == null ||
             playerController == null ||
-            !playerController.enabled ||
-            lightPuzzle == null)
+            !playerController.enabled)
+            return;
+
+        // Daha önce kazanýlmýþ fakat kaybedilmiþ ýþýk özü
+        if (recoveryMode)
+        {
+            Collect(playerEnergy);
+            return;
+        }
+
+        if (lightPuzzle == null)
             return;
 
         int totalEssence = playerEnergy.energy;
@@ -83,12 +94,18 @@ public class LightOrb : MonoBehaviour
 
             dialogueManager.ShowNarration(
                 puzzleIntro,
-                () => StartPuzzle(playerEnergy, playerController)
+                () => StartPuzzle(
+                    playerEnergy,
+                    playerController
+                )
             );
         }
         else
         {
-            StartPuzzle(playerEnergy, playerController);
+            StartPuzzle(
+                playerEnergy,
+                playerController
+            );
         }
     }
 
@@ -100,13 +117,37 @@ public class LightOrb : MonoBehaviour
         {
             if (success)
             {
-                playerEnergy.AddEnergy(energyAmount);
-
-                Destroy(gameObject);
+                Collect(playerEnergy);
             }
 
             RestorePlayer(playerController);
         });
+    }
+
+    void Collect(PlayerEnergy playerEnergy)
+    {
+        if (collected)
+            return;
+
+        collected = true;
+        recoveryMode = false;
+
+        playerEnergy.CollectOrb(this);
+
+        // Nesneyi silmek yerine pasifleþtir
+        gameObject.SetActive(false);
+    }
+
+    public void RespawnAt(Vector3 position)
+    {
+        collected = false;
+        recoveryMode = true;
+
+        transform.position = position;
+
+        gameObject.SetActive(true);
+
+        Debug.Log("Kayip isik ozu yeniden ortaya cikti!");
     }
 
     void RestorePlayer(PlayerController playerController)
