@@ -33,3 +33,12 @@ __pycache__/
 # Sistem dosyalari
 .DS_Store
 Thumbs.db
+
+# Unity Asset Store paketleri
+**/Assets/BluBlu Games/
+**/Assets/BluBlu Games.meta
+**/Assets/Hatogame_new/
+**/Assets/Hatogame_new.meta
+
+# Gizli API anahtarlari
+.env

@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
+using System.Collections;
 using TMPro;
 
 public class DialogueManager : MonoBehaviour
@@ -12,15 +13,23 @@ public class DialogueManager : MonoBehaviour
     public PlayerController playerController;
     public ForestSpirit forestSpirit;
     public LLMClient llmClient;
+    public VoiceClient voiceClient;
 
     private bool introductionCompleted = false;
     private bool isWaiting = false;
     private bool isRejected = false;
 
     private System.Action onNarrationFinished;
+    private Coroutine pendingTransition;
 
     void Start()
     {
+        if (voiceClient == null)
+        {
+            voiceClient =
+                forestSpirit.GetComponent<VoiceClient>();
+        }
+
         forestSpirit.isFollowing = false;
 
         OpenDialogue(
@@ -53,6 +62,8 @@ public class DialogueManager : MonoBehaviour
 
     public void OpenDialogue(string message)
     {
+        CancelTransition();
+
         dialoguePanel.SetActive(true);
 
         npcMessageText.text = message;
@@ -64,10 +75,15 @@ public class DialogueManager : MonoBehaviour
         Rigidbody rb =
             playerController.GetComponent<Rigidbody>();
 
-        rb.linearVelocity = Vector3.zero;
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector3.zero;
+        }
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+
+        Speak(message);
     }
 
     public void ShowNarration(
@@ -80,7 +96,9 @@ public class DialogueManager : MonoBehaviour
 
         playerInput.interactable = false;
 
-        Invoke(nameof(FinishNarration), 8f);
+        pendingTransition = StartCoroutine(
+            WaitForVoice(8f, FinishNarration)
+        );
     }
 
     void FinishNarration()
@@ -114,6 +132,11 @@ public class DialogueManager : MonoBehaviour
 
         if (string.IsNullOrEmpty(answer))
             return;
+
+        if (voiceClient != null)
+        {
+            voiceClient.StopSpeaking();
+        }
 
         isWaiting = true;
         playerInput.interactable = false;
@@ -150,6 +173,8 @@ public class DialogueManager : MonoBehaviour
 
         forestSpirit.SetEmotion(response.emotion);
 
+        Speak(response.message);
+
         Debug.Log("Duygu: " + response.emotion);
         Debug.Log("Karar: " + response.decision);
 
@@ -158,7 +183,10 @@ public class DialogueManager : MonoBehaviour
             isRejected = true;
             playerInput.interactable = false;
 
-            Invoke(nameof(RestartGame), 5f);
+            pendingTransition = StartCoroutine(
+                WaitForVoice(5f, RestartGame)
+            );
+
             return;
         }
 
@@ -169,13 +197,60 @@ public class DialogueManager : MonoBehaviour
                 introductionCompleted = true;
                 playerInput.interactable = false;
 
-                Invoke(nameof(CloseDialogue), 10f);
+                pendingTransition = StartCoroutine(
+                    WaitForVoice(10f, CloseDialogue)
+                );
             }
+        }
+    }
+
+    void Speak(string message)
+    {
+        if (voiceClient != null)
+        {
+            voiceClient.Speak(message);
+        }
+    }
+
+    IEnumerator WaitForVoice(
+        float minimumTime,
+        System.Action callback)
+    {
+        float elapsedTime = 0f;
+
+        while (
+            elapsedTime < minimumTime ||
+            (voiceClient != null && voiceClient.IsSpeaking)
+        )
+        {
+            elapsedTime += Time.unscaledDeltaTime;
+
+            yield return null;
+        }
+
+        pendingTransition = null;
+
+        callback?.Invoke();
+    }
+
+    void CancelTransition()
+    {
+        if (pendingTransition != null)
+        {
+            StopCoroutine(pendingTransition);
+            pendingTransition = null;
         }
     }
 
     public void CloseDialogue()
     {
+        CancelTransition();
+
+        if (voiceClient != null)
+        {
+            voiceClient.StopSpeaking();
+        }
+
         dialoguePanel.SetActive(false);
 
         playerController.enabled = true;

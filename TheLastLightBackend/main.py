@@ -2,6 +2,10 @@
 import os
 import json
 
+import httpx
+from fastapi import HTTPException
+from fastapi.responses import Response
+
 from pathlib import Path
 from dotenv import load_dotenv
 from groq import Groq
@@ -185,3 +189,66 @@ def chat(request: ChatRequest):
         conversation_history[session_id] = history[-MAX_HISTORY:]
 
     return chat_response
+
+class TTSRequest(BaseModel):
+    text: str
+
+
+@app.post("/tts")
+def text_to_speech(request: TTSRequest):
+
+    api_key = os.getenv("ELEVENLABS_API_KEY")
+    voice_id = os.getenv("ELEVENLABS_VOICE_ID")
+
+    if not api_key or not voice_id:
+        raise HTTPException(
+            status_code=500,
+            detail="ElevenLabs ayarlari eksik."
+        )
+
+    url = (
+        f"https://api.elevenlabs.io/v1/"
+        f"text-to-speech/{voice_id}"
+    )
+
+    headers = {
+        "xi-api-key": api_key,
+        "Content-Type": "application/json"
+    }
+
+    data = {
+        "text": request.text,
+        "model_id": "eleven_multilingual_v2",
+        "voice_settings": {
+            "stability": 0.85,
+            "similarity_boost": 0.70,
+            "style": 0.0,
+            "speed": 0.80,
+            "use_speaker_boost": True
+        }
+    }
+
+    try:
+        response = httpx.post(
+            url,
+            headers=headers,
+            json=data,
+            params={"output_format": "mp3_44100_128"},
+            timeout=30.0
+        )
+    except httpx.RequestError:
+        raise HTTPException(
+            status_code=502,
+            detail="Seslendirme servisine baglanilamadi."
+        )
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=502,
+            detail=f"ElevenLabs hatasi: {response.status_code}"
+        )
+
+    return Response(
+        content=response.content,
+        media_type="audio/mpeg"
+    )
