@@ -66,6 +66,11 @@ public class DialogueManager : MonoBehaviour
 
         dialoguePanel.SetActive(true);
 
+        playerInput.gameObject.SetActive(true);
+
+        dialoguePanel.transform.Find("SendButton")
+            ?.gameObject.SetActive(true);
+
         npcMessageText.text = message;
         playerInput.text = "";
         playerInput.interactable = true;
@@ -95,6 +100,10 @@ public class DialogueManager : MonoBehaviour
         OpenDialogue(message);
 
         playerInput.interactable = false;
+        playerInput.gameObject.SetActive(false);
+
+        dialoguePanel.transform.Find("SendButton")
+            ?.gameObject.SetActive(false);
 
         pendingTransition = StartCoroutine(
             WaitForVoice(8f, FinishNarration)
