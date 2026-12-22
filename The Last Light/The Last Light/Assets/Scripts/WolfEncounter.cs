@@ -4,9 +4,7 @@ using System.Collections;
 public class WolfEncounter : MonoBehaviour
 {
     public QuizPuzzle wolfQuiz;
-
     public GameObject wolfVisual;
-
     public Transform[] respawnPoints;
 
     public float minDelay = 12f;
@@ -20,8 +18,20 @@ public class WolfEncounter : MonoBehaviour
     public float wolfGroundOffset = 0f;
     public float rotationOffset = 0f;
 
+    [Header("Kurt Sesleri")]
     public AudioSource wolfAudio;
     public AudioClip growlSound;
+    public AudioClip attackSound;
+    public AudioClip battleIdleSound;
+
+    [Range(0f, 1f)]
+    public float growlVolume = 0.85f;
+
+    [Range(0f, 1f)]
+    public float attackVolume = 1f;
+
+    [Range(0f, 1f)]
+    public float idleVolume = 0.25f;
 
     private Animator wolfAnimator;
 
@@ -71,7 +81,7 @@ public class WolfEncounter : MonoBehaviour
         if (wolfVisual != null)
         {
             wolfAnimator =
-                wolfVisual.GetComponentInChildren<Animator>();
+                wolfVisual.GetComponentInChildren<Animator>(true);
 
             wolfVisual.SetActive(false);
         }
@@ -129,9 +139,11 @@ public class WolfEncounter : MonoBehaviour
 
             wolfVisual.SetActive(true);
 
-            PlayGrowl();
-
             PlayAnimation("run");
+
+            PlayWolfSound(
+                growlSound, growlVolume, false
+            );
 
             while (Vector3.Distance(
                 wolfVisual.transform.position,
@@ -151,11 +163,19 @@ public class WolfEncounter : MonoBehaviour
 
             PlayAnimation("attack1");
 
+            PlayWolfSound(
+                attackSound, attackVolume, false
+            );
+
             yield return new WaitForSeconds(
                 attackDuration
             );
 
             PlayAnimation("battleidle");
+
+            PlayWolfSound(
+                battleIdleSound, idleVolume, true
+            );
         }
 
         dialogueManager.ShowNarration(
@@ -177,16 +197,22 @@ public class WolfEncounter : MonoBehaviour
     {
         if (wolfVisual != null)
         {
+            StopWolfSound();
+
             if (!success)
             {
-                PlayGrowl();
-
                 PlayAnimation("attack1");
+
+                PlayWolfSound(
+                    attackSound, attackVolume, false
+                );
 
                 yield return new WaitForSeconds(
                     attackDuration
                 );
             }
+
+            StopWolfSound();
 
             FacePosition(wolfSpawnPosition);
 
@@ -248,6 +274,35 @@ public class WolfEncounter : MonoBehaviour
         }
     }
 
+    void PlayWolfSound(
+        AudioClip clip,
+        float volume,
+        bool loop)
+    {
+        if (wolfAudio == null)
+            return;
+
+        wolfAudio.Stop();
+
+        if (clip == null)
+            return;
+
+        wolfAudio.clip = clip;
+        wolfAudio.volume = volume;
+        wolfAudio.loop = loop;
+
+        wolfAudio.Play();
+    }
+
+    void StopWolfSound()
+    {
+        if (wolfAudio != null)
+        {
+            wolfAudio.Stop();
+            wolfAudio.loop = false;
+        }
+    }
+
     void FacePosition(Vector3 position)
     {
         Vector3 direction =
@@ -259,7 +314,9 @@ public class WolfEncounter : MonoBehaviour
         {
             wolfVisual.transform.rotation =
                 Quaternion.LookRotation(direction) *
-                Quaternion.Euler(0f, rotationOffset, 0f);
+                Quaternion.Euler(
+                    0f, rotationOffset, 0f
+                );
         }
     }
 
@@ -302,14 +359,6 @@ public class WolfEncounter : MonoBehaviour
         }
 
         return position;
-    }
-
-    void PlayGrowl()
-    {
-        if (wolfAudio != null && growlSound != null)
-        {
-            wolfAudio.PlayOneShot(growlSound);
-        }
     }
 
     void FreezePlayer()
