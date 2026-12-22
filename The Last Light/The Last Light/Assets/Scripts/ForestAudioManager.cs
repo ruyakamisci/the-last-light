@@ -1,0 +1,114 @@
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+public class ForestAudioManager : MonoBehaviour
+{
+    private AudioSource ambienceSource;
+    private AudioSource musicSource;
+
+    private VoiceClient voiceClient;
+
+    private float ambienceVolume = 0.30f;
+    private float musicVolume = 0.20f;
+
+    [RuntimeInitializeOnLoadMethod(
+        RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void Initialize()
+    {
+        SceneManager.sceneLoaded -= CreateAudioManager;
+        SceneManager.sceneLoaded += CreateAudioManager;
+    }
+
+    static void CreateAudioManager(
+        Scene scene, LoadSceneMode mode)
+    {
+        if (scene.name != "ForestGame")
+            return;
+
+        GameObject manager =
+            new GameObject("ForestAudioManager");
+
+        SceneManager.MoveGameObjectToScene(
+            manager, scene
+        );
+
+        manager.AddComponent<ForestAudioManager>();
+    }
+
+    void Start()
+    {
+        voiceClient =
+            FindFirstObjectByType<VoiceClient>();
+
+        ambienceSource = CreateSource(
+            "Audio/ForestAmbience",
+            ambienceVolume
+        );
+
+        musicSource = CreateSource(
+            "Audio/ForestMusic",
+            musicVolume
+        );
+    }
+
+    AudioSource CreateSource(
+        string resourcePath,
+        float volume)
+    {
+        AudioClip clip =
+            Resources.Load<AudioClip>(resourcePath);
+
+        if (clip == null)
+        {
+            Debug.LogWarning(
+                "Ses dosyasi bulunamadi: " + resourcePath
+            );
+
+            return null;
+        }
+
+        AudioSource source =
+            gameObject.AddComponent<AudioSource>();
+
+        source.clip = clip;
+        source.loop = true;
+        source.playOnAwake = false;
+        source.spatialBlend = 0f;
+        source.volume = volume;
+
+        source.Play();
+
+        return source;
+    }
+
+    void Update()
+    {
+        bool isSpeaking =
+            voiceClient != null &&
+            voiceClient.IsSpeaking;
+
+        float targetMusic =
+            isSpeaking ? 0.05f : musicVolume;
+
+        float targetAmbience =
+            isSpeaking ? 0.15f : ambienceVolume;
+
+        if (musicSource != null)
+        {
+            musicSource.volume = Mathf.MoveTowards(
+                musicSource.volume,
+                targetMusic,
+                Time.unscaledDeltaTime * 0.5f
+            );
+        }
+
+        if (ambienceSource != null)
+        {
+            ambienceSource.volume = Mathf.MoveTowards(
+                ambienceSource.volume,
+                targetAmbience,
+                Time.unscaledDeltaTime * 0.5f
+            );
+        }
+    }
+}
