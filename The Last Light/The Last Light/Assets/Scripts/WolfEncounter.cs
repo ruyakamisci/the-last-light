@@ -10,6 +10,11 @@ public class WolfEncounter : MonoBehaviour
     public float minDelay = 12f;
     public float maxDelay = 25f;
 
+    [Header("Tekrarlanan Kurt Karsilasmalari")]
+    [Min(1)] public int maxEncounters = 3;
+    [Min(0f)] public float repeatMinDelay = 60f;
+    [Min(0f)] public float repeatMaxDelay = 120f;
+
     public float spawnDistance = 10f;
     public float attackDistance = 3.5f;
     public float runSpeed = 5f;
@@ -33,15 +38,23 @@ public class WolfEncounter : MonoBehaviour
     [Range(0f, 1f)]
     public float idleVolume = 0.25f;
 
+    [Header("Saldiri Fizigi")]
+    public float firstAttackForce = 1.8f;
+    public float penaltyAttackForce = 3.5f;
+    public float impactDelay = 0.35f;
+    public float knockbackDuration = 0.25f;
+
     private Animator wolfAnimator;
 
     private PlayerEnergy playerEnergy;
     private PlayerController playerController;
+    private Rigidbody playerRigidbody;
     private DialogueManager dialogueManager;
     private ForestHeart forestHeart;
 
     private float remainingTime;
     private bool hasTriggered = false;
+    private int encountersStarted = 0;
 
     private Vector3 wolfSpawnPosition;
 
@@ -60,6 +73,9 @@ public class WolfEncounter : MonoBehaviour
         {
             playerController =
                 playerEnergy.GetComponent<PlayerController>();
+
+            playerRigidbody =
+                playerEnergy.GetComponent<Rigidbody>();
         }
 
         if (wolfQuiz == null ||
@@ -74,9 +90,7 @@ public class WolfEncounter : MonoBehaviour
             return;
         }
 
-        remainingTime = Random.Range(
-            minDelay, maxDelay
-        );
+        remainingTime = Random.Range(minDelay, maxDelay);
 
         if (wolfVisual != null)
         {
@@ -90,6 +104,7 @@ public class WolfEncounter : MonoBehaviour
     void Update()
     {
         if (hasTriggered ||
+            encountersStarted >= maxEncounters ||
             !playerController.enabled ||
             playerEnergy.energy <= 0)
             return;
@@ -108,6 +123,9 @@ public class WolfEncounter : MonoBehaviour
     void StartEncounter()
     {
         hasTriggered = true;
+        encountersStarted++;
+
+        Debug.Log($"Kurt karsilasmasi: {encountersStarted}/{maxEncounters}");
 
         FreezePlayer();
 
@@ -132,8 +150,7 @@ public class WolfEncounter : MonoBehaviour
                 player.position + forward * attackDistance
             );
 
-            wolfVisual.transform.position =
-                wolfSpawnPosition;
+            wolfVisual.transform.position = wolfSpawnPosition;
 
             FacePosition(player.position);
 
@@ -145,31 +162,11 @@ public class WolfEncounter : MonoBehaviour
                 growlSound, growlVolume, false
             );
 
-            while (Vector3.Distance(
-                wolfVisual.transform.position,
-                targetPosition) > 0.15f)
-            {
-                wolfVisual.transform.position =
-                    Vector3.MoveTowards(
-                        wolfVisual.transform.position,
-                        targetPosition,
-                        runSpeed * Time.deltaTime
-                    );
-
-                yield return null;
-            }
+            yield return MoveWolfAlongGround(targetPosition);
 
             FacePosition(player.position);
 
-            PlayAnimation("attack1");
-
-            PlayWolfSound(
-                attackSound, attackVolume, false
-            );
-
-            yield return new WaitForSeconds(
-                attackDuration
-            );
+            yield return PerformAttack(firstAttackForce);
 
             PlayAnimation("battleidle");
 
@@ -201,15 +198,11 @@ public class WolfEncounter : MonoBehaviour
 
             if (!success)
             {
-                PlayAnimation("attack1");
-
-                PlayWolfSound(
-                    attackSound, attackVolume, false
+                FacePosition(
+                    playerController.transform.position
                 );
 
-                yield return new WaitForSeconds(
-                    attackDuration
-                );
+                yield return PerformAttack(penaltyAttackForce);
             }
 
             StopWolfSound();
@@ -218,19 +211,7 @@ public class WolfEncounter : MonoBehaviour
 
             PlayAnimation("run");
 
-            while (Vector3.Distance(
-                wolfVisual.transform.position,
-                wolfSpawnPosition) > 0.15f)
-            {
-                wolfVisual.transform.position =
-                    Vector3.MoveTowards(
-                        wolfVisual.transform.position,
-                        wolfSpawnPosition,
-                        runSpeed * Time.deltaTime
-                    );
-
-                yield return null;
-            }
+            yield return MoveWolfAlongGround(wolfSpawnPosition);
 
             wolfVisual.SetActive(false);
         }
@@ -245,8 +226,7 @@ public class WolfEncounter : MonoBehaviour
         }
         else
         {
-            Vector3 respawnPosition =
-                GetRespawnPosition();
+            Vector3 respawnPosition = GetRespawnPosition();
 
             bool lost = playerEnergy.LoseRandomEssence(
                 respawnPosition
@@ -264,13 +244,109 @@ public class WolfEncounter : MonoBehaviour
         }
     }
 
+    IEnumerator PerformAttack(float force)
+    {
+        PlayAnimation("attack1");
+
+        PlayWolfSound(
+            attackSound, attackVolume, false
+        );
+
+        float hitTime = Mathf.Clamp(
+            impactDelay, 0f, attackDuration
+        );
+
+        yield return new WaitForSeconds(hitTime);
+
+        ApplyKnockback(force);
+
+        if (playerController.playerCamera != null)
+        {
+            StartCoroutine(
+                CameraShake.Shake(
+                    playerController.playerCamera,
+                    0.45f,
+                    force == penaltyAttackForce ? 0.40f : 0.30f
+                )
+            );
+        }
+
+        StartCoroutine(
+            DamageFlash.Play(
+                0.65f,
+                force == penaltyAttackForce ? 0.85f : 0.55f
+            )
+        );
+
+        float pushTime = Mathf.Clamp(
+            knockbackDuration,
+            0f,
+            attackDuration - hitTime
+        );
+
+        yield return new WaitForSeconds(pushTime);
+
+        StopKnockback();
+
+        float remainingAttackTime =
+            attackDuration - hitTime - pushTime;
+
+        if (remainingAttackTime > 0f)
+        {
+            yield return new WaitForSeconds(
+                remainingAttackTime
+            );
+        }
+    }
+
+    void ApplyKnockback(float force)
+    {
+        if (playerRigidbody == null ||
+            playerRigidbody.isKinematic ||
+            wolfVisual == null)
+            return;
+
+        Vector3 direction =
+            playerController.transform.position -
+            wolfVisual.transform.position;
+
+        direction.y = 0f;
+
+        if (direction.sqrMagnitude < 0.001f)
+        {
+            direction = -playerController.transform.forward;
+        }
+
+        direction.Normalize();
+
+        StopKnockback();
+
+        playerRigidbody.AddForce(
+            direction * force,
+            ForceMode.VelocityChange
+        );
+    }
+
+    void StopKnockback()
+    {
+        if (playerRigidbody == null ||
+            playerRigidbody.isKinematic)
+            return;
+
+        Vector3 velocity = playerRigidbody.linearVelocity;
+
+        playerRigidbody.linearVelocity = new Vector3(
+            0f,
+            velocity.y,
+            0f
+        );
+    }
+
     void PlayAnimation(string animationName)
     {
         if (wolfAnimator != null)
         {
-            wolfAnimator.Play(
-                animationName, 0, 0f
-            );
+            wolfAnimator.Play(animationName, 0, 0f);
         }
     }
 
@@ -314,16 +390,42 @@ public class WolfEncounter : MonoBehaviour
         {
             wolfVisual.transform.rotation =
                 Quaternion.LookRotation(direction) *
-                Quaternion.Euler(
-                    0f, rotationOffset, 0f
-                );
+                Quaternion.Euler(0f, rotationOffset, 0f);
+        }
+    }
+
+    IEnumerator MoveWolfAlongGround(Vector3 target)
+    {
+        while (true)
+        {
+            Vector3 current = wolfVisual.transform.position;
+            Vector3 horizontalTarget = new Vector3(
+                target.x, current.y, target.z
+            );
+
+            if (Vector3.Distance(current, horizontalTarget) <= 0.15f)
+            {
+                wolfVisual.transform.position =
+                    GetGroundPosition(horizontalTarget);
+                yield break;
+            }
+
+            Vector3 nextPosition = Vector3.MoveTowards(
+                current,
+                horizontalTarget,
+                Mathf.Max(0.1f, runSpeed) * Time.deltaTime
+            );
+
+            wolfVisual.transform.position =
+                GetGroundPosition(nextPosition);
+
+            yield return null;
         }
     }
 
     Vector3 GetGroundPosition(Vector3 position)
     {
-        Vector3 rayOrigin =
-            position + Vector3.up * 5f;
+        Vector3 rayOrigin = position + Vector3.up * 5f;
 
         RaycastHit[] hits = Physics.RaycastAll(
             rayOrigin,
@@ -342,8 +444,7 @@ public class WolfEncounter : MonoBehaviour
                 continue;
 
             if (wolfVisual != null &&
-                hit.transform.IsChildOf(
-                    wolfVisual.transform))
+                hit.transform.IsChildOf(wolfVisual.transform))
                 continue;
 
             if (hit.normal.y < 0.5f)
@@ -353,8 +454,7 @@ public class WolfEncounter : MonoBehaviour
             {
                 closestDistance = hit.distance;
 
-                position.y =
-                    hit.point.y + wolfGroundOffset;
+                position.y = hit.point.y + wolfGroundOffset;
             }
         }
 
@@ -365,12 +465,9 @@ public class WolfEncounter : MonoBehaviour
     {
         playerController.enabled = false;
 
-        Rigidbody rb =
-            playerController.GetComponent<Rigidbody>();
-
-        if (rb != null)
+        if (playerRigidbody != null)
         {
-            rb.linearVelocity = Vector3.zero;
+            playerRigidbody.linearVelocity = Vector3.zero;
         }
     }
 
@@ -379,9 +476,7 @@ public class WolfEncounter : MonoBehaviour
         if (respawnPoints != null &&
             respawnPoints.Length > 0)
         {
-            int index = Random.Range(
-                0, respawnPoints.Length
-            );
+            int index = Random.Range(0, respawnPoints.Length);
 
             if (respawnPoints[index] != null)
             {
@@ -394,6 +489,15 @@ public class WolfEncounter : MonoBehaviour
 
     void RestorePlayer()
     {
+        hasTriggered = false;
+
+        if (encountersStarted < maxEncounters)
+        {
+            float min = Mathf.Max(0f, Mathf.Min(repeatMinDelay, repeatMaxDelay));
+            float max = Mathf.Max(min, Mathf.Max(repeatMinDelay, repeatMaxDelay));
+            remainingTime = Random.Range(min, max);
+        }
+
         playerController.enabled = true;
 
         Cursor.lockState = CursorLockMode.Locked;

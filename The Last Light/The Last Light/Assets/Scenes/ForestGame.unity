@@ -6311,6 +6311,10 @@ MonoBehaviour:
   growlVolume: 0.85
   attackVolume: 1
   idleVolume: 0.25
+  firstAttackForce: 8
+  penaltyAttackForce: 12
+  impactDelay: 0.35
+  knockbackDuration: 0.45
 --- !u!1001 &1939144482
 PrefabInstance:
   m_ObjectHideFlags: 0
