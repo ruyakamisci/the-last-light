@@ -1,7 +1,7 @@
-
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+[RequireComponent(typeof(Rigidbody))]
 public class PlayerController : MonoBehaviour
 {
     public float speed = 5f;
@@ -9,13 +9,41 @@ public class PlayerController : MonoBehaviour
     public Transform playerCamera;
 
     private Rigidbody rb;
-    private Vector3 movement;
-    private float xRotation = 0f;
 
-    void Start()
+    private Vector2 movementInput;
+
+    private float xRotation;
+    private float yRotation;
+
+    void Awake()
     {
         rb = GetComponent<Rigidbody>();
 
+        // Oyuncunun devrilmesini engelle.
+        // Y eksenindeki yatay dönüþe izin ver.
+        rb.constraints =
+            (rb.constraints & ~RigidbodyConstraints.FreezeRotationY)
+            | RigidbodyConstraints.FreezeRotationX
+            | RigidbodyConstraints.FreezeRotationZ;
+    }
+
+    void OnEnable()
+    {
+        yRotation = transform.eulerAngles.y;
+
+        if (playerCamera != null)
+        {
+            xRotation = Mathf.DeltaAngle(
+                0f,
+                playerCamera.localEulerAngles.x
+            );
+        }
+
+        movementInput = Vector2.zero;
+    }
+
+    void Start()
+    {
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }
@@ -25,40 +53,64 @@ public class PlayerController : MonoBehaviour
         float horizontal = 0f;
         float vertical = 0f;
 
-        if (Keyboard.current.wKey.isPressed)
-            vertical += 1f;
+        if (Keyboard.current != null)
+        {
+            if (Keyboard.current.wKey.isPressed)
+                vertical += 1f;
 
-        if (Keyboard.current.sKey.isPressed)
-            vertical -= 1f;
+            if (Keyboard.current.sKey.isPressed)
+                vertical -= 1f;
 
-        if (Keyboard.current.dKey.isPressed)
-            horizontal += 1f;
+            if (Keyboard.current.dKey.isPressed)
+                horizontal += 1f;
 
-        if (Keyboard.current.aKey.isPressed)
-            horizontal -= 1f;
+            if (Keyboard.current.aKey.isPressed)
+                horizontal -= 1f;
+        }
 
-        // Fare kontrolü
-        float mouseX = Mouse.current.delta.ReadValue().x
-                       * mouseSensitivity;
+        movementInput = new Vector2(
+            horizontal, vertical
+        ).normalized;
 
-        float mouseY = Mouse.current.delta.ReadValue().y
-                       * mouseSensitivity;
+        if (Mouse.current != null)
+        {
+            Vector2 mouseDelta =
+                Mouse.current.delta.ReadValue();
 
-        xRotation -= mouseY;
-        xRotation = Mathf.Clamp(xRotation, -85f, 85f);
+            yRotation +=
+                mouseDelta.x * mouseSensitivity;
 
-        playerCamera.localRotation =
-            Quaternion.Euler(xRotation, 0f, 0f);
+            xRotation -=
+                mouseDelta.y * mouseSensitivity;
 
-        transform.Rotate(Vector3.up * mouseX);
+            xRotation = Mathf.Clamp(
+                xRotation, -85f, 85f
+            );
+        }
 
-        // Hareket yönü
-        movement = (transform.forward * vertical +
-                    transform.right * horizontal).normalized;
+        if (playerCamera != null)
+        {
+            playerCamera.localRotation =
+                Quaternion.Euler(xRotation, 0f, 0f);
+        }
     }
 
     void FixedUpdate()
     {
+        Quaternion targetRotation =
+            Quaternion.Euler(0f, yRotation, 0f);
+
+        rb.angularVelocity = Vector3.zero;
+
+        rb.MoveRotation(targetRotation);
+
+        Vector3 movement =
+            targetRotation * new Vector3(
+                movementInput.x,
+                0f,
+                movementInput.y
+            );
+
         rb.linearVelocity = new Vector3(
             movement.x * speed,
             rb.linearVelocity.y,
