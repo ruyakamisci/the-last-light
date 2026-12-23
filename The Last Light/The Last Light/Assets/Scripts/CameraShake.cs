@@ -14,6 +14,7 @@ public class CameraShake : MonoBehaviour
         Vector3 originalPosition =
             cameraTransform.localPosition;
 
+        float phase = Random.Range(0f, Mathf.PI * 2f);
         float elapsed = 0f;
 
         while (elapsed < duration)
@@ -21,11 +22,12 @@ public class CameraShake : MonoBehaviour
             float strength =
                 1f - (elapsed / duration);
 
+            // Rastgele yonde tam gucle baslar, akici salinarak soner.
             Vector3 offset = new Vector3(
-                Random.Range(-1f, 1f),
-                Random.Range(-1f, 1f),
+                Mathf.Cos(phase + elapsed * 42f),
+                Mathf.Sin(phase + elapsed * 55f),
                 0f
-            ) * intensity * strength;
+            ) * intensity * strength * strength;
 
             cameraTransform.localPosition =
                 originalPosition + offset;

@@ -92,7 +92,8 @@ public class ForestAudioManager : MonoBehaviour
             voiceClient.IsSpeaking;
 
         float targetMusic =
-            isSpeaking ? 0.05f : musicVolume;
+            isSpeaking ? 0.05f :
+            ForestStory.IsNarrating ? 0.10f : musicVolume;
 
         float targetAmbience =
             isSpeaking ? 0.15f : ambienceVolume;

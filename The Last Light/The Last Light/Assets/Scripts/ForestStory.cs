@@ -6,6 +6,7 @@ using static ForestUI;
 
 // Ana menü ile NPC girişi arasındaki üç sayfalık resimli kitap.
 // Resimler: Resources/UI/Story/Page1, Page2, Page3. Eksik sayfa yalnızca metniyle gösterilir.
+// Anlatım: Resources/Audio/Story/Page1, Page2, Page3. Kayıtlıdır, oyun sırasında API çağrılmaz.
 internal sealed class ForestStory
 {
     // Metin resmin içindeyse ilgili satırı "" yapın.
@@ -15,6 +16,10 @@ internal sealed class ForestStory
         "Karanlık yaklaşınca Ormanın Ruhu feneri söndürdü, ışığı beş öze ayırıp mühürledi.",
         "Mühürleri tek başına açamaz. Şimdi ormanın eşiğinde bir yolcu bekliyor."
     };
+
+    static AudioSource narrator;
+
+    internal static bool IsNarrating => narrator && narrator.isPlaying;
 
     readonly GameObject root;
     readonly RectTransform frame;
@@ -58,6 +63,9 @@ internal sealed class ForestStory
         var next = Action(paper, "İleri", -405, Next, 300);
         Move(next.transform.parent.gameObject, 410);
         nextLabel = next.GetComponentInChildren<TMP_Text>();
+        narrator = root.AddComponent<AudioSource>();
+        narrator.playOnAwake = false;
+        narrator.spatialBlend = 0;
         root.SetActive(false);
     }
 
@@ -84,13 +92,18 @@ internal sealed class ForestStory
     internal void Finish()
     {
         if (!IsOpen) return;
+        narrator.Stop(); // NPC girişi başlamadan önce.
         root.SetActive(false);
         Release();
         finished();
     }
 
     // Menüde oyun zamanı durduğu için geçiş gerçek zamanla ilerler.
-    internal void Tick() => fade.alpha = Mathf.MoveTowards(fade.alpha, 1, Time.unscaledDeltaTime * 2.5f);
+    internal void Tick()
+    {
+        fade.alpha = Mathf.MoveTowards(fade.alpha, 1, Time.unscaledDeltaTime * 2.5f);
+        narrator.volume = ForestSound.Voice;
+    }
 
     void Show(int index)
     {
@@ -115,6 +128,15 @@ internal sealed class ForestStory
         previous.SetActive(index > 0);
         nextLabel.text = index + 1 < Captions.Length ? "İleri" : "Ormana Gir";
         fade.alpha = 0;
+        Narrate(index);
+    }
+
+    static void Narrate(int index)
+    {
+        narrator.Stop();
+        narrator.clip = Resources.Load<AudioClip>("Audio/Story/Page" + (index + 1));
+        narrator.volume = ForestSound.Voice;
+        if (narrator.clip) narrator.Play();
     }
 
     void Release()

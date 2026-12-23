@@ -258,15 +258,13 @@ public class WolfEncounter : MonoBehaviour
 
         yield return new WaitForSeconds(hitTime);
 
-        ApplyKnockback(force);
-
         if (playerController.playerCamera != null)
         {
             StartCoroutine(
                 CameraShake.Shake(
                     playerController.playerCamera,
-                    0.45f,
-                    force == penaltyAttackForce ? 0.40f : 0.30f
+                    0.30f,
+                    force == penaltyAttackForce ? 0.12f : 0.08f
                 )
             );
         }
@@ -284,9 +282,7 @@ public class WolfEncounter : MonoBehaviour
             attackDuration - hitTime
         );
 
-        yield return new WaitForSeconds(pushTime);
-
-        StopKnockback();
+        yield return Knockback(force, pushTime);
 
         float remainingAttackTime =
             attackDuration - hitTime - pushTime;
@@ -299,12 +295,16 @@ public class WolfEncounter : MonoBehaviour
         }
     }
 
-    void ApplyKnockback(float force)
+    // Itme tam guclu baslar ve sure sonunda yumusakca sifira iner.
+    IEnumerator Knockback(float force, float duration)
     {
         if (playerRigidbody == null ||
             playerRigidbody.isKinematic ||
             wolfVisual == null)
-            return;
+        {
+            yield return new WaitForSeconds(duration);
+            yield break;
+        }
 
         Vector3 direction =
             playerController.transform.position -
@@ -319,12 +319,44 @@ public class WolfEncounter : MonoBehaviour
 
         direction.Normalize();
 
-        StopKnockback();
+        for (float elapsed = 0f;
+            elapsed < duration;
+            elapsed += Time.fixedDeltaTime)
+        {
+            float t = elapsed / duration;
+            float speed = Mathf.Min(
+                force * (1f - t * t),
+                ClearDistance(direction, force * Time.fixedDeltaTime) /
+                    Time.fixedDeltaTime
+            );
+            Vector3 push = direction * speed;
 
-        playerRigidbody.AddForce(
-            direction * force,
-            ForceMode.VelocityChange
-        );
+            playerRigidbody.linearVelocity = new Vector3(
+                push.x,
+                playerRigidbody.linearVelocity.y,
+                push.z
+            );
+
+            yield return new WaitForFixedUpdate();
+        }
+
+        StopKnockback();
+    }
+
+    // Oyuncu engele yapismadan, kucuk bir bosluk birakarak durur.
+    float ClearDistance(Vector3 direction, float distance)
+    {
+        const float gap = 0.1f;
+
+        foreach (RaycastHit hit in playerRigidbody.SweepTestAll(
+            direction, distance + gap, QueryTriggerInteraction.Ignore))
+        {
+            // Zemin ve hafif egimler engel sayilmaz.
+            if (hit.normal.y < 0.5f)
+                distance = Mathf.Min(distance, hit.distance - gap);
+        }
+
+        return Mathf.Max(0f, distance);
     }
 
     void StopKnockback()
@@ -500,7 +532,19 @@ public class WolfEncounter : MonoBehaviour
 
     void RestorePlayer()
     {
-        if (safety) safety.CheckAfterAttack();
+        if (safety)
+        {
+            // Konum duzeltilse bile oyuncunun bakis yonu korunur.
+            Quaternion facing = playerRigidbody.rotation;
+            Quaternion look = playerController.playerCamera.localRotation;
+
+            safety.CheckAfterAttack();
+
+            playerRigidbody.rotation = facing;
+            playerController.transform.rotation = facing;
+            playerController.playerCamera.localRotation = look;
+        }
+
         hasTriggered = false;
 
         if (encountersStarted < maxEncounters)

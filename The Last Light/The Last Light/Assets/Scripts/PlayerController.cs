@@ -29,6 +29,8 @@ public class PlayerController : MonoBehaviour
 
     void OnEnable()
     {
+        rb.constraints &= ~RigidbodyConstraints.FreezeRotationY;
+
         yRotation = transform.eulerAngles.y;
 
         if (playerCamera != null)
@@ -40,6 +42,17 @@ public class PlayerController : MonoBehaviour
         }
 
         movementInput = Vector2.zero;
+    }
+
+    // Kontrol kapaliyken (kurt saldirisi, diyalog) carpma ve surtunme
+    // govdeyi donduremesin; bakis yonu oldugu gibi kalir.
+    void OnDisable()
+    {
+        if (rb == null)
+            return;
+
+        rb.angularVelocity = Vector3.zero;
+        rb.constraints |= RigidbodyConstraints.FreezeRotationY;
     }
 
     void Start()

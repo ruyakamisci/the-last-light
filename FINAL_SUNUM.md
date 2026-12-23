@@ -75,3 +75,7 @@ Orman, eldeki ve ağaca aktarılmış özlerin toplamına göre aydınlanır: ba
 ## Ormanın Ruhu
 
 Tül beden, sahnedeki `ForestSpirit` nesnesinin `SpiritVeil` bileşeniyle oyun başlarken oluşur; Edit Mode'da yalnızca eski küre görünür. Saydamlık, emisyon ve çekirdek boyutu bu bileşenden ayarlanır. Bileşeni kapatmak eski küre görünümünü geri getirir.
+
+## Hikâye anlatımı
+
+Üç sayfanın sesi `Assets/Resources/Audio/Story/Page1-3.mp3` dosyalarında kayıtlıdır; oyun sırasında backend veya ElevenLabs kullanılmaz. `ForestStory.cs` içindeki bir metin değişirse o sayfanın sesi de `/tts` üzerinden yeniden üretilip aynı adla değiştirilmelidir.
