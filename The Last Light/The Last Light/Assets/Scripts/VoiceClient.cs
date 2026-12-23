@@ -10,6 +10,7 @@ public class VoiceClient : MonoBehaviour
     public string apiUrl = "http://127.0.0.1:8000/tts";
 
     private AudioSource audioSource;
+    private float baseVolume;
     private int requestId = 0;
     private bool isLoading = false;
 
@@ -25,6 +26,7 @@ public class VoiceClient : MonoBehaviour
     void Awake()
     {
         audioSource = GetComponent<AudioSource>();
+        baseVolume = audioSource.volume;
     }
 
     public void Speak(string message)
@@ -85,6 +87,7 @@ public class VoiceClient : MonoBehaviour
                 if (clip != null)
                 {
                     audioSource.clip = clip;
+                    audioSource.volume = baseVolume * ForestSound.Voice;
                     audioSource.Play();
                 }
             }

@@ -35,19 +35,23 @@ public class ForestAudioManager : MonoBehaviour
         manager.AddComponent<ForestAudioManager>();
     }
 
+    float currentMusic, currentAmbience;
+
     void Start()
     {
+        currentMusic = musicVolume;
+        currentAmbience = ambienceVolume;
         voiceClient =
             FindFirstObjectByType<VoiceClient>();
 
         ambienceSource = CreateSource(
             "Audio/ForestAmbience",
-            ambienceVolume
+            ambienceVolume * ForestSound.Ambience
         );
 
         musicSource = CreateSource(
             "Audio/ForestMusic",
-            musicVolume
+            musicVolume * ForestSound.Music
         );
     }
 
@@ -95,20 +99,22 @@ public class ForestAudioManager : MonoBehaviour
 
         if (musicSource != null)
         {
-            musicSource.volume = Mathf.MoveTowards(
-                musicSource.volume,
+            currentMusic = Mathf.MoveTowards(
+                currentMusic,
                 targetMusic,
                 Time.unscaledDeltaTime * 0.5f
             );
+            musicSource.volume = currentMusic * ForestSound.Music;
         }
 
         if (ambienceSource != null)
         {
-            ambienceSource.volume = Mathf.MoveTowards(
-                ambienceSource.volume,
+            currentAmbience = Mathf.MoveTowards(
+                currentAmbience,
                 targetAmbience,
                 Time.unscaledDeltaTime * 0.5f
             );
+            ambienceSource.volume = currentAmbience * ForestSound.Ambience;
         }
     }
 }

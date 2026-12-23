@@ -51,6 +51,7 @@ public class WolfEncounter : MonoBehaviour
     private Rigidbody playerRigidbody;
     private DialogueManager dialogueManager;
     private ForestHeart forestHeart;
+    private ForestSafety safety;
 
     private float remainingTime;
     private bool hasTriggered = false;
@@ -74,6 +75,7 @@ public class WolfEncounter : MonoBehaviour
             playerController =
                 playerEnergy.GetComponent<PlayerController>();
 
+            safety = playerEnergy.GetComponent<ForestSafety>();
             playerRigidbody =
                 playerEnergy.GetComponent<Rigidbody>();
         }
@@ -129,6 +131,7 @@ public class WolfEncounter : MonoBehaviour
 
         FreezePlayer();
 
+        if (safety) safety.RememberPosition();
         StartCoroutine(AttackSequence());
     }
 
@@ -226,11 +229,8 @@ public class WolfEncounter : MonoBehaviour
         }
         else
         {
-            Vector3 respawnPosition = GetRespawnPosition();
-
-            bool lost = playerEnergy.LoseRandomEssence(
-                respawnPosition
-            );
+            bool lost = TryRespawnPosition(out var position) &&
+                playerEnergy.LoseRandomEssence(position);
 
             string message = lost
                 ? "Muhafýz bir ýþýk özünü senden aldý. " +
@@ -364,7 +364,7 @@ public class WolfEncounter : MonoBehaviour
             return;
 
         wolfAudio.clip = clip;
-        wolfAudio.volume = volume;
+        wolfAudio.volume = volume * ForestSound.Wolf;
         wolfAudio.loop = loop;
 
         wolfAudio.Play();
@@ -423,22 +423,28 @@ public class WolfEncounter : MonoBehaviour
         }
     }
 
+    readonly RaycastHit[] groundHits = new RaycastHit[16];
+
     Vector3 GetGroundPosition(Vector3 position)
     {
         Vector3 rayOrigin = position + Vector3.up * 5f;
 
-        RaycastHit[] hits = Physics.RaycastAll(
-            rayOrigin,
-            Vector3.down,
-            20f,
-            Physics.DefaultRaycastLayers,
-            QueryTriggerInteraction.Ignore
-        );
+        int count = Physics.RaycastNonAlloc(rayOrigin, Vector3.down, groundHits,
+            20f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        RaycastHit[] hits = groundHits;
+        // A full buffer might omit the nearest valid hit in dense scenery.
+        if (count == hits.Length)
+        {
+            hits = Physics.RaycastAll(rayOrigin, Vector3.down, 20f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            count = hits.Length;
+        }
 
         float closestDistance = float.MaxValue;
 
-        foreach (RaycastHit hit in hits)
+        for (int i = 0; i < count; i++)
         {
+            RaycastHit hit = hits[i];
             if (hit.transform.IsChildOf(
                 playerController.transform))
                 continue;
@@ -471,8 +477,11 @@ public class WolfEncounter : MonoBehaviour
         }
     }
 
-    Vector3 GetRespawnPosition()
+    bool TryRespawnPosition(out Vector3 point)
     {
+        if (safety) return safety.TryRecovery(respawnPoints, out point);
+
+        // Preserve SampleScene's existing respawn setup.
         if (respawnPoints != null &&
             respawnPoints.Length > 0)
         {
@@ -480,15 +489,18 @@ public class WolfEncounter : MonoBehaviour
 
             if (respawnPoints[index] != null)
             {
-                return respawnPoints[index].position;
+                point = respawnPoints[index].position;
+                return true;
             }
         }
 
-        return new Vector3(8f, 1f, 8f);
+        point = new Vector3(8f, 1f, 8f);
+        return true;
     }
 
     void RestorePlayer()
     {
+        if (safety) safety.CheckAfterAttack();
         hasTriggered = false;
 
         if (encountersStarted < maxEncounters)
