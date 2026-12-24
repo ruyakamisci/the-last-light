@@ -1,18 +1,29 @@
 # The Last Light • Final sunumu
 
+> **Bu depo tek başına eksiksiz çalışmaz.** İki Unity Asset Store paketi, sekiz ElevenLabs ses dosyası, API anahtarları ve hazır Windows sürümü depoda yer almaz. Ayrıntılar için [README](README.md#what-is-not-included) ve [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md) dosyalarına bakın.
+
 ## Sunumdan önce
 
-1. Proje kökü `The Last Light/The Last Light`. Unity 6000.0.84f1, URP 17.0.4 ve Windows x64 Mono kullanılıyor. Unity'de `Assets/Scenes/ForestGame.unity` sahnesini tek başına açın. **The Last Light → Validate ForestGame** ile Edit Mode kontrolünü çalıştırın. Önceki entegrasyon aracını tekrar çalıştırmanız gerekmez.
-2. Depo kökünde PowerShell açın. Aşağıdaki komutlar mevcut yerel sanal ortamı kullanır. Sunum boyunca terminali açık tutun.
+1. **Eksik dosyaları tamamlayın.** `Assets/BluBlu Games` ve `Assets/Hatogame_new` paketlerini Unity Asset Store'dan kendi hesabınızla ekleyin; bu paketler zorunludur. Ses dosyaları isteğe bağlıdır. Ses ekleyecekseniz README'deki dosya adlarını kullanın ve projeyi Unity'de açmadan önce yerleştirin.
+2. **Backend'i kurun.** Depo kökünde PowerShell açın. Python 3.11 gerekir. Kurulum bir kez yapılır:
 
 ```powershell
 Set-Location .\TheLastLightBackend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+   `.env` dosyasına kendi `GROQ_API_KEY`, `ELEVENLABS_API_KEY` ve `ELEVENLABS_VOICE_ID` değerlerinizi yazın. Bu değerleri kaynak depoya veya oyun dağıtımına eklemeyin.
+3. **Backend'i başlatın.** `TheLastLightBackend` klasöründe aşağıdaki komutu çalıştırın ve sunum boyunca terminali açık tutun. İnternet bağlantısını ve servis kotalarını önceden kontrol edin.
+
+```powershell
 .\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-3. **Play** veya Windows uygulaması ile menüye girin. **Yolculuğa Başla** önce üç sayfalık hikâye kitabını açar. Kitap bitince veya atlanınca giriş diyaloğu başlar. İyi niyetli bir cevapla ormana girebildiğinizi ve Türkçe konuşmayı duyduğunuzu doğrulayın. Başlangıç kararı için yerel `/chat` servisi ve Groq erişimi gerekir. Seslendirme `/tts` üzerinden ElevenLabs kullanır. Backend ve anahtarlar Windows uygulamasının içinde bulunmaz.
-4. Yeni bilgisayarda backend için bir Python sanal ortamı kurup `requirements.txt` bağımlılıklarını yükleyin. `forest_lore.txt` ve yerel ortam değişkenleri de gerekli. `GROQ_API_KEY`, `ELEVENLABS_API_KEY` ve `ELEVENLABS_VOICE_ID` değerlerini kaynak depoya veya oyun dağıtımına eklemeyin. İnternet bağlantısını ve servis kotalarını sunumdan önce kontrol edin.
-5. Build Profiles içindeki Windows hedefinde yalnızca ForestGame etkin olmalı. Özel bir profilin ayrı sahne listesi varsa global listeyi kullanın. Yeni build için boş bir çıktı klasörü seçin. Hazır Windows sürümünü taşırken EXE ile birlikte `The Last Light_Data`, `MonoBleedingEdge`, UnityPlayer.dll ve diğer çalışma dosyalarını da taşıyın. Kaynaktan yeniden derleme için yereldeki `Assets/BluBlu Games` ve `Assets/Hatogame_new` paketleri gerekli. Bu iki klasör Git dışında tutuluyor.
+4. **Sahneyi açın.** Proje kökü `The Last Light/The Last Light`. Unity 6000.0.84f1, URP 17.0.4 ve Windows x64 Mono kullanılıyor. `Assets/Scenes/ForestGame.unity` sahnesini tek başına açın. **The Last Light → Validate ForestGame** Edit Mode kontrolü müzik, ambiyans ve üç kurt sesini de arar. Bu beş dosya yoksa kontrol bağlantı hatası verip durur ve erişim testlerine geçmez. Önceki entegrasyon aracını tekrar çalıştırmanız gerekmez.
+5. **Akışı deneyin.** **Play** ile menüye girin. **Yolculuğa Başla** önce üç sayfalık hikâye kitabını açar. Kitap bitince veya atlanınca giriş diyaloğu başlar. İyi niyetli bir cevapla ormana girebildiğinizi doğrulayın. Başlangıç kararı için yerel `/chat` servisi ve Groq erişimi zorunludur. Ruhun sesi `/tts` üzerinden ElevenLabs ile üretilir; ElevenLabs ayarları yoksa cevaplar yalnızca metin olarak görünür.
+6. **Windows sürümü gerekiyorsa kendiniz derleyin.** Build Profiles içindeki Windows hedefinde yalnızca ForestGame etkin olmalı. Özel bir profilin ayrı sahne listesi varsa global listeyi kullanın. Boş bir çıktı klasörü seçin. Sürümü taşırken EXE ile birlikte `The Last Light_Data`, `MonoBleedingEdge`, UnityPlayer.dll ve diğer çalışma dosyalarını da taşıyın. Backend ve anahtarlar Windows uygulamasının içinde bulunmaz; oyun yine yerel backend'e ihtiyaç duyar.
 
 ## Oyun akışı
 
@@ -26,7 +37,7 @@ Set-Location .\TheLastLightBackend
 | ESC → Konumu Sıfırla | İlerlemeyi koruyarak başlangıç açıklığına dönme |
 | ESC → Ana Menü | Onaydan sonra mevcut oyunu sona erdirme |
 
-Ses ayarlarına hem ana menüden hem duraklatma menüsünden ulaşılır. Beş kanalın düzeyi `PlayerPrefs` ile saklanır. Ayarlardan **Geri** veya ESC ile çıkın. Ana menüde müzik ve ambiyansı dinleyebilirsiniz. Kurt ve NPC düzeylerini ilgili sahnelerde kontrol edin.
+Ses ayarlarına hem ana menüden hem duraklatma menüsünden ulaşılır. Beş kanalın düzeyi `PlayerPrefs` ile saklanır. Ayarlardan **Geri** veya ESC ile çıkın. Ses dosyaları eklendiyse müzik ve ambiyansı ana menüde, kurt seslerini kurt karşılaşmasında kontrol edin. NPC sesi için ElevenLabs ayarları gerekir.
 
 Altın baklavalar ilk dört özü, altın merkezli mor yıldız Simya özünü gösterir. Parşömen rengi ok oyuncuyu, adaçayı yeşili işaret ağacı gösterir. İlk dört sınav herhangi bir sırada yapılabilir. Simya için eldeki ve ağaca aktarılmış özlerin toplamı en az dört olmalı. Kurt sınavı kaybedilirse taşınan bir öz başlangıç açıklığındaki güvenli noktalardan birine döner. Kaybedilen özü ikinci kez bulmaca çözmeden alabilirsiniz. Beşinci aktarım zafer ekranını açar.
 
@@ -78,4 +89,4 @@ Tül beden, sahnedeki `ForestSpirit` nesnesinin `SpiritVeil` bileşeniyle oyun b
 
 ## Hikâye anlatımı
 
-Üç sayfanın sesi `Assets/Resources/Audio/Story/Page1-3.mp3` dosyalarında kayıtlıdır; oyun sırasında backend veya ElevenLabs kullanılmaz. `ForestStory.cs` içindeki bir metin değişirse o sayfanın sesi de `/tts` üzerinden yeniden üretilip aynı adla değiştirilmelidir.
+Oyun, üç sayfanın sesini `Assets/Resources/Audio/Story/` klasöründeki `Page1.mp3`, `Page2.mp3` ve `Page3.mp3` dosyalarından okur. Bu dosyalar depoda yer almaz; yoksa hikâye kitabı sessiz çalışır. Dosyalar eklendiğinde anlatım için oyun sırasında backend veya ElevenLabs kullanılmaz. `ForestStory.cs` içindeki bir metin değişirse o sayfanın sesi de `/tts` üzerinden yeniden üretilip aynı adla değiştirilmelidir.

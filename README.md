@@ -4,7 +4,7 @@ A first-person fantasy exploration and puzzle game built with Unity 6, featuring
 
 The forest's ancient lantern has gone dark, and its light has been split into five sealed essences. Talk your way into the forest, solve five trials, survive the guardian wolf, and return the light to the Ancient Tree.
 
-> **This repository does not run as a complete game on its own.** Eight audio files and two Unity Asset Store packages are left out for licensing reasons. See [What is not included](#what-is-not-included).
+> **This repository does not run as a complete game on its own.** It needs two Unity Asset Store packages, a local backend, and your own API keys. Eight audio files are also left out, and no ready-to-play build is included. See [What is not included](#what-is-not-included).
 >
 > The game's interface and dialogue are in Turkish.
 > Voices and sound effects: elevenlabs.io. Music: Eleven Music, created in collaboration with ElevenLabs.
@@ -28,7 +28,7 @@ Suggested files in docs/media/:
 
 ## Türkçe özet
 
-The Last Light, Unity 6 ile geliştirilmiş, birinci şahıs bir keşif ve bulmaca oyunudur. Oyuncu, yapay zekâ destekli Ormanın Ruhu'nu iyi niyetine ikna ederek ormana girer, beş sınavı tamamlayıp ışık özlerini toplar ve Kadim Ağaç'ı yeniden aydınlatır. Ruhun konuşmaları Groq üzerinden çalışan bir dil modeliyle, sesi ElevenLabs ile üretilir. Çalıştırmak için yerel Python servisi ve kendi API anahtarlarınız gerekir. Ses dosyaları ve iki Unity Asset Store paketi, lisans koşulları nedeniyle bu depoda yer almaz.
+The Last Light, Unity 6 ile geliştirilmiş, birinci şahıs bir keşif ve bulmaca oyunudur. Oyuncu, yapay zekâ destekli Ormanın Ruhu'nu iyi niyetine ikna ederek ormana girer, beş sınavı tamamlayıp ışık özlerini toplar ve Kadim Ağaç'ı yeniden aydınlatır. Ruhun konuşmaları Groq üzerinden çalışan bir dil modeliyle, sesi ElevenLabs ile üretilir. Çalıştırmak için yerel Python servisi ve kendi API anahtarlarınız gerekir. **Bu depo tek başına eksiksiz çalışmaz:** iki Unity Asset Store paketi ve sekiz ses dosyası lisans koşulları nedeniyle depoda yer almaz; hazır oyun sürümü de bulunmaz.
 
 ## Features
 
@@ -107,6 +107,7 @@ THIRD_PARTY_NOTICES.md           Asset sources, credits, and restrictions
 | Two Unity Asset Store packages | **Required** | Missing trees, props, wolf model, and materials |
 | Eight ElevenLabs audio files | Optional | No music, ambience, wolf sounds, or story narration |
 | API keys | **Groq is required**; ElevenLabs is optional | No Groq: the introduction cannot be completed. No ElevenLabs: the Spirit has no voice |
+| Playable Windows build | Optional | Run the game in the Unity Editor or build it yourself |
 
 The audio files are not available for download. Permission to redistribute them as standalone files has not been confirmed. To use your own, place them in `Assets/` with these exact names:
 
@@ -167,7 +168,9 @@ Open `The Last Light/The Last Light` in Unity and import both through the Packag
 
 ### 3. Play
 
-Open `Assets/Scenes/ForestGame.unity` and press **Play**. To check the scene first, run **The Last Light → Validate ForestGame** from the Unity menu.
+Open `Assets/Scenes/ForestGame.unity` and press **Play**.
+
+The **The Last Light → Validate ForestGame** menu command checks the scene setup. It also looks for the music, ambience, and three wolf sounds, so **it reports an error and stops early when those files are missing**.
 
 The game is designed to continue without the missing audio files. Unity may show warnings about them.
 

@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-This file lists the external material used in The Last Light. It is a summary, not legal advice; the linked terms take precedence. Terms last checked: 24 December 2026.
+This file lists the external material used in The Last Light, including required items that are **not included** in this repository. The game does not run completely without them; see [What is not included](README.md#what-is-not-included). It is a summary, not legal advice; the linked terms take precedence. Terms last checked: 24 December 2026.
 
 No open-source license applies to this project, and nothing here grants permission to reuse the material below.
 
@@ -40,7 +40,7 @@ Terms: [publishing generated content](https://elevenlabs.io/docs/help-center/leg
 | [Low Poly Forest Mini Pack](https://assetstore.unity.com/packages/package/386152) (store title: *Willowwood - Free Low Poly Nature Pack*) | BluBlu Games | Standard Unity Asset Store EULA |
 | [01_Monster: Wolf Boss](https://assetstore.unity.com/packages/package/189463) | HATOGAME | Standard Unity Asset Store EULA |
 
-The package files are not included in this repository. Under the [EULA](https://unity.com/legal/as-terms), assets may be distributed as an embedded part of a game, not as separate files. Obtain them from the Asset Store.
+Both packages are required, but their files are not included in this repository. Under the [EULA](https://unity.com/legal/as-terms), assets may be distributed as an embedded part of a game, not as separate files. Obtain them from the Asset Store.
 
 ## Illustrations: OpenAI
 
