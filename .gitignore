@@ -42,3 +42,13 @@ Thumbs.db
 
 # Gizli API anahtarlari
 .env
+
+# Dagitim izni dogrulanmamis ElevenLabs sesleri (yalnizca yerelde tutulur)
+/The Last Light/The Last Light/Assets/Audio/Wolf/WolfAttack.wav
+/The Last Light/The Last Light/Assets/Audio/Wolf/WolfBattleIdle.wav
+/The Last Light/The Last Light/Assets/Audio/Wolf/WolfGrowl.wav
+/The Last Light/The Last Light/Assets/Resources/Audio/ForestAmbience.wav
+/The Last Light/The Last Light/Assets/Resources/Audio/ForestMusic.mp3
+/The Last Light/The Last Light/Assets/Resources/Audio/Story/Page1.mp3
+/The Last Light/The Last Light/Assets/Resources/Audio/Story/Page2.mp3
+/The Last Light/The Last Light/Assets/Resources/Audio/Story/Page3.mp3
